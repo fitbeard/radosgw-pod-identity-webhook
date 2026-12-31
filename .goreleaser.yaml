@@ -29,6 +29,10 @@ archives:
     ids:
       - radosgw-pod-identity-webhook
     name_template: "radosgw-pod-identity-webhook_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE*
+      - README*
+      - CHANGELOG*
 
 checksum:
   name_template: checksums.txt
