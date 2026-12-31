@@ -89,7 +89,10 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("invalid --token-file-mode %q: %w", tokenFileModeStr, err)
 	}
-	cfg.TokenFileMode = int32(parsedMode)
+	if parsedMode == 0 || parsedMode > 0o777 {
+		return fmt.Errorf("invalid --token-file-mode %q: must be in (0, 0777]", tokenFileModeStr)
+	}
+	cfg.TokenFileMode = int32(parsedMode) //nolint:gosec // bounds checked above (1..0o777)
 
 	if err := cfg.Validate(); err != nil {
 		return fmt.Errorf("invalid configuration: %w", err)

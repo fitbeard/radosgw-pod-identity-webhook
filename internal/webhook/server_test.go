@@ -134,11 +134,13 @@ func TestServerObservabilityAndTLS13Enforcement(t *testing.T) {
 		err := tc.Handshake()
 		ver := tc.ConnectionState().Version
 		_ = tc.Close()
-		<-serverErr
+		if sErr := <-serverErr; err == nil && sErr != nil {
+			err = sErr
+		}
 		return ver, err
 	}
 
-	if _, err := handshake(&tls.Config{
+	if _, err := handshake(&tls.Config{ //nolint:gosec // intentionally testing TLS 1.2 rejection against TLS 1.3 server
 		ServerName: "webhook.local",
 		RootCAs:    pool,
 		MaxVersion: tls.VersionTLS12,
