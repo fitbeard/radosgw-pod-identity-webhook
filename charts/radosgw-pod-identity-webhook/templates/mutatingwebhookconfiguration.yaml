@@ -31,9 +31,18 @@ webhooks:
         operations: ["CREATE"]
         resources: ["pods"]
         scope: "Namespaced"
-    {{- with .Values.webhook.namespaceSelector }}
+    {{- $nsSelector := deepCopy (.Values.webhook.namespaceSelector | default dict) }}
+    {{- if .Values.webhook.excludeOwnNamespace }}
+      {{- $exprs := list }}
+      {{- if hasKey $nsSelector "matchExpressions" }}
+        {{- $exprs = index $nsSelector "matchExpressions" }}
+      {{- end }}
+      {{- $exprs = append $exprs (dict "key" "kubernetes.io/metadata.name" "operator" "NotIn" "values" (list .Release.Namespace)) }}
+      {{- $_ := set $nsSelector "matchExpressions" $exprs }}
+    {{- end }}
+    {{- if $nsSelector }}
     namespaceSelector:
-      {{- toYaml . | nindent 6 }}
+      {{- toYaml $nsSelector | nindent 6 }}
     {{- end }}
     {{- with .Values.webhook.objectSelector }}
     objectSelector:

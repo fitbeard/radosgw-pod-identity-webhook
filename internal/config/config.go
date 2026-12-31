@@ -1,12 +1,14 @@
 package config
 
 import (
+	"bytes"
 	"crypto/tls"
 	"errors"
 	"fmt"
 	"net/url"
 	"path"
 	"strings"
+	"text/template"
 	"time"
 )
 
@@ -176,6 +178,11 @@ func (c *Config) Validate() error {
 	if path.Clean(c.TokenMountPath) == path.Clean(c.CABundleMountPath) {
 		return errors.New("token-mount-path and ca-bundle-mount-path must be distinct")
 	}
+	if c.RoleSessionName != "" {
+		if err := ValidateSessionNameTemplate(c.RoleSessionName); err != nil {
+			return fmt.Errorf("role-session-name: %w", err)
+		}
+	}
 	if c.SACacheGracePeriod < 0 {
 		return errors.New("sa-cache-grace-period must be >= 0")
 	}
@@ -249,6 +256,32 @@ func ValidateMountPath(p string) error {
 	}
 	if path.Clean(p) == "/" {
 		return errors.New("mount path must not be root '/'")
+	}
+	return nil
+}
+
+// ValidateSessionNameTemplate verifies that a role-session-name template parses
+// and executes cleanly against the supported fields (Namespace, PodName, ServiceAccount).
+func ValidateSessionNameTemplate(tmplStr string) error {
+	if tmplStr == "" || !strings.Contains(tmplStr, "{{") {
+		return nil
+	}
+	t, err := template.New("session").Option("missingkey=error").Parse(tmplStr)
+	if err != nil {
+		return fmt.Errorf("invalid template %q: %w", tmplStr, err)
+	}
+	var buf bytes.Buffer
+	sample := struct {
+		Namespace      string
+		PodName        string
+		ServiceAccount string
+	}{
+		Namespace:      "default",
+		PodName:        "pod",
+		ServiceAccount: "default",
+	}
+	if err := t.Execute(&buf, sample); err != nil {
+		return fmt.Errorf("invalid template %q: %w", tmplStr, err)
 	}
 	return nil
 }

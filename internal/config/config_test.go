@@ -82,6 +82,21 @@ func TestConfigValidation(t *testing.T) {
 			mutate:  func(c *Config) { c.LogLevel = "trace" },
 			wantErr: true,
 		},
+		{
+			name:    "valid role session name template",
+			mutate:  func(c *Config) { c.RoleSessionName = "{{.Namespace}}-{{.PodName}}-{{.ServiceAccount}}" },
+			wantErr: false,
+		},
+		{
+			name:    "invalid role session name template syntax",
+			mutate:  func(c *Config) { c.RoleSessionName = "{{.Namespace" },
+			wantErr: true,
+		},
+		{
+			name:    "unknown role session name template field",
+			mutate:  func(c *Config) { c.RoleSessionName = "{{.UnknownField}}" },
+			wantErr: true,
+		},
 	}
 
 	for _, tc := range tests {
