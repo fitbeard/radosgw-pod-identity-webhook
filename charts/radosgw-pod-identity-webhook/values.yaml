@@ -1,0 +1,126 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/fitbeard/radosgw-pod-identity-webhook
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 443
+  targetPort: 8443
+  metricsPort: 9090
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+config:
+  annotationPrefix: "radosgw.ceph.io"
+  tokenAudience: "radosgw-sts"
+  tokenMountPath: "/var/run/secrets/radosgw.ceph.io/serviceaccount"
+  tokenFilename: "token"
+  tokenExpiration: 86400
+  minTokenExpiration: 600
+  maxTokenExpiration: 86400
+  tokenExpirationJitter: 0
+  tokenFileMode: "0444"
+  endpointUrl: ""
+  endpointUrlSts: ""
+  endpointUrlS3: ""
+  region: ""
+  caBundleConfigMap: ""
+  caBundleSecret: ""
+  caBundleKey: "ca.crt"
+  caBundleMountPath: "/var/run/secrets/radosgw.ceph.io/ca"
+  roleSessionName: ""
+  saCacheGracePeriod: "5s"
+  tlsMinVersion: "1.3"
+  tlsReloadInterval: "30s"
+  logLevel: "info"
+  logFormat: "json"
+  extraArgs: []
+
+roleMap:
+  # Enable ConfigMap-based ServiceAccount-to-role mapping (watched via namespaced Role).
+  enabled: false
+  createConfigMap: true
+  configMapName: ""
+  key: "mappings.yaml"
+  # Map of "<namespace>/<serviceaccount>" to identity settings.
+  mappings: {}
+
+tls:
+  # Secret containing tls.crt and tls.key (defaults to <fullname>-tls).
+  secretName: ""
+  certManager:
+    enabled: true
+    # Creates a namespace-scoped self-signed cert-manager Issuer when issuerRef is empty.
+    createSelfSignedIssuer: true
+    issuerRef: {}
+    duration: "2160h"
+    renewBefore: "360h"
+  # Base64-encoded CA bundle used when certManager.enabled is false.
+  caBundle: ""
+
+webhook:
+  # failurePolicy controls behavior when the webhook is unreachable or returns 5xx.
+  # Explicit malformed SA/Pod annotations are always denied (fail-closed) inside the handler.
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  timeoutSeconds: 10
+  namespaceSelector:
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: NotIn
+        values:
+          - kube-system
+  objectSelector: {}
+
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: "30s"
+    scrapeTimeout: "10s"
+    labels: {}

@@ -1,0 +1,23 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: radosgw-pod-identity-webhook-selfsigned
+  namespace: radosgw-pod-identity-webhook
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: radosgw-pod-identity-webhook
+  namespace: radosgw-pod-identity-webhook
+spec:
+  secretName: radosgw-pod-identity-webhook-tls
+  duration: 2160h
+  renewBefore: 360h
+  dnsNames:
+    - radosgw-pod-identity-webhook.radosgw-pod-identity-webhook.svc
+    - radosgw-pod-identity-webhook.radosgw-pod-identity-webhook.svc.cluster.local
+  issuerRef:
+    name: radosgw-pod-identity-webhook-selfsigned
+    kind: Issuer

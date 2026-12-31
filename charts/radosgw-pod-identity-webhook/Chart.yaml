@@ -1,0 +1,21 @@
+apiVersion: v2
+name: radosgw-pod-identity-webhook
+description: Kubernetes MutatingAdmissionWebhook for Ceph RADOS Gateway (RGW) STS WebIdentity
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - ceph
+  - radosgw
+  - rgw
+  - sts
+  - oidc
+  - s3
+  - webhook
+  - workload-identity
+home: https://github.com/fitbeard/radosgw-pod-identity-webhook
+sources:
+  - https://github.com/fitbeard/radosgw-pod-identity-webhook
+maintainers:
+  - name: fitbeard
+    url: https://github.com/fitbeard

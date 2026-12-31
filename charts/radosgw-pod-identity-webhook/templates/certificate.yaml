@@ -1,0 +1,35 @@
+{{- if .Values.tls.certManager.enabled }}
+{{- if and .Values.tls.certManager.createSelfSignedIssuer (not .Values.tls.certManager.issuerRef) }}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ include "radosgw-pod-identity-webhook.fullname" . }}-selfsigned
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "radosgw-pod-identity-webhook.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "radosgw-pod-identity-webhook.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "radosgw-pod-identity-webhook.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "radosgw-pod-identity-webhook.tlsSecretName" . }}
+  duration: {{ .Values.tls.certManager.duration }}
+  renewBefore: {{ .Values.tls.certManager.renewBefore }}
+  dnsNames:
+    - {{ printf "%s.%s.svc" (include "radosgw-pod-identity-webhook.fullname" .) .Release.Namespace }}
+    - {{ printf "%s.%s.svc.cluster.local" (include "radosgw-pod-identity-webhook.fullname" .) .Release.Namespace }}
+  issuerRef:
+    {{- if .Values.tls.certManager.issuerRef }}
+    {{- toYaml .Values.tls.certManager.issuerRef | nindent 4 }}
+    {{- else }}
+    name: {{ include "radosgw-pod-identity-webhook.fullname" . }}-selfsigned
+    kind: Issuer
+    {{- end }}
+{{- end }}

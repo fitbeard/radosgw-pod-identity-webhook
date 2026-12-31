@@ -1,0 +1,65 @@
+version: 2
+
+project_name: radosgw-pod-identity-webhook
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: radosgw-pod-identity-webhook
+    main: ./cmd/radosgw-pod-identity-webhook
+    binary: radosgw-pod-identity-webhook
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/fitbeard/radosgw-pod-identity-webhook/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/fitbeard/radosgw-pod-identity-webhook/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/fitbeard/radosgw-pod-identity-webhook/internal/buildinfo.Date={{ .Date }}
+    targets:
+      - linux_amd64
+      - linux_arm64
+      - darwin_arm64
+
+archives:
+  - id: radosgw-pod-identity-webhook
+    ids:
+      - radosgw-pod-identity-webhook
+    name_template: "radosgw-pod-identity-webhook_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+changelog:
+  disable: true
+
+release:
+  mode: keep-existing
+
+dockers_v2:
+  - id: radosgw-pod-identity-webhook
+    ids:
+      - radosgw-pod-identity-webhook
+    dockerfile: Dockerfile.goreleaser
+    images:
+      - "ghcr.io/fitbeard/radosgw-pod-identity-webhook"
+    tags:
+      - "{{ .Version }}"
+      - "{{ .Major }}.{{ .Minor }}"
+      - "{{ .Major }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    labels:
+      org.opencontainers.image.title: "{{ .ProjectName }}"
+      org.opencontainers.image.description: "Kubernetes MutatingAdmissionWebhook for Ceph RADOS Gateway (RGW) STS WebIdentity"
+      org.opencontainers.image.source: "https://github.com/fitbeard/radosgw-pod-identity-webhook"
+      org.opencontainers.image.licenses: "Apache-2.0"
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.created: "{{ .Date }}"
