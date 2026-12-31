@@ -2,6 +2,7 @@ package resolver
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -340,4 +341,89 @@ func TestInformerSAStoreFallback(t *testing.T) {
 	if fallbackCalled == 0 {
 		t.Fatal("expected fallback callback to be invoked for missing SA")
 	}
+}
+
+func TestRoleMapRejectsInvalidSessionNameTemplate(t *testing.T) {
+	store := NewRoleMapStore()
+	bad := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Name: "rm", Namespace: "sys"},
+		Data: map[string]string{
+			"mappings.yaml": `"ns/sa": { roleArn: "arn:aws:iam:::role/app", roleSessionName: "{{.NoSuchField}}" }`,
+		},
+	}
+	if _, err := store.UpdateFromConfigMap(bad, "mappings.yaml"); err == nil {
+		t.Fatal("expected error for invalid roleSessionName template in ConfigMap")
+	}
+}
+
+func TestRoleMapWatcherLifecycle(t *testing.T) {
+	client := fake.NewClientset()
+	store := NewRoleMapStore()
+
+	var lastCount atomic.Int64
+	var errCount atomic.Int64
+
+	watcher, err := NewRoleMapWatcher(
+		client,
+		"webhook",
+		"role-map",
+		"mappings.yaml",
+		store,
+		func(n int) { lastCount.Store(int64(n)) },
+		func() { errCount.Add(1) },
+		nil,
+	)
+	if err != nil {
+		t.Fatalf("NewRoleMapWatcher: %v", err)
+	}
+
+	stopCh := make(chan struct{})
+	defer close(stopCh)
+	watcher.Start(stopCh)
+	if !cache.WaitForCacheSync(stopCh, watcher.HasSynced) {
+		t.Fatal("role-map watcher failed to sync")
+	}
+
+	waitFor := func(desc string, cond func() bool) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if cond() {
+				return
+			}
+			time.Sleep(15 * time.Millisecond)
+		}
+		t.Fatalf("timed out waiting for %s", desc)
+	}
+
+	// 1. Add valid ConfigMap.
+	cm := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Name: "role-map", Namespace: "webhook"},
+		Data: map[string]string{
+			"mappings.yaml": `"apps/worker": { roleArn: "arn:aws:iam:::role/worker-v1" }`,
+		},
+	}
+	if _, err := client.CoreV1().ConfigMaps("webhook").Create(context.Background(), cm, metav1.CreateOptions{}); err != nil {
+		t.Fatalf("create ConfigMap: %v", err)
+	}
+	waitFor("initial entry loaded", func() bool {
+		e, ok := store.Lookup("apps", "worker")
+		return ok && e.RoleARN == "arn:aws:iam:::role/worker-v1" && lastCount.Load() == 1
+	})
+
+	// 2. Update with invalid template -> keeps v1 and increments error count.
+	cm.Data["mappings.yaml"] = `"apps/worker": { roleArn: "arn:aws:iam:::role/worker-v2", roleSessionName: "{{.BadField}}" }`
+	if _, err := client.CoreV1().ConfigMaps("webhook").Update(context.Background(), cm, metav1.UpdateOptions{}); err != nil {
+		t.Fatalf("update invalid ConfigMap: %v", err)
+	}
+	waitFor("error callback invoked", func() bool { return errCount.Load() >= 1 })
+	if e, ok := store.Lookup("apps", "worker"); !ok || e.RoleARN != "arn:aws:iam:::role/worker-v1" {
+		t.Fatalf("expected v1 preserved after bad update, got (%+v, %v)", e, ok)
+	}
+
+	// 3. Delete ConfigMap -> clears store.
+	if err := client.CoreV1().ConfigMaps("webhook").Delete(context.Background(), "role-map", metav1.DeleteOptions{}); err != nil {
+		t.Fatalf("delete ConfigMap: %v", err)
+	}
+	waitFor("store cleared on delete", func() bool { return store.Len() == 0 && lastCount.Load() == 0 })
 }

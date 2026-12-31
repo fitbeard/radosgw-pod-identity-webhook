@@ -1,0 +1,26 @@
+radosgw-pod-identity-webhook has been deployed to namespace {{ .Release.Namespace }}.
+
+Configuration:
+  Annotation prefix : {{ .Values.config.annotationPrefix }}
+  Default audience  : {{ .Values.config.tokenAudience }}
+  Token mount path  : {{ .Values.config.tokenMountPath }}/{{ .Values.config.tokenFilename }}
+{{- if .Values.config.endpointUrl }}
+  Default endpoint  : {{ .Values.config.endpointUrl }}
+{{- end }}
+{{- if .Values.config.region }}
+  Default region    : {{ .Values.config.region }}
+{{- end }}
+{{- if .Values.roleMap.enabled }}
+  Role-map ConfigMap: {{ .Release.Namespace }}/{{ include "radosgw-pod-identity-webhook.roleMapConfigMapName" . }} (key: {{ .Values.roleMap.key }})
+{{- end }}
+
+To enable Ceph RGW STS WebIdentity for a workload ServiceAccount, annotate it:
+
+  kubectl annotate serviceaccount <service-account> -n <namespace> \
+    {{ .Values.config.annotationPrefix }}/role-arn="arn:aws:iam::RGW<17-digits>:role/<role-name>"
+
+Verify webhook health and Prometheus metrics:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "radosgw-pod-identity-webhook.fullname" . }} {{ .Values.service.metricsPort }}:{{ .Values.service.metricsPort }}
+  curl http://127.0.0.1:{{ .Values.service.metricsPort }}/readyz
+  curl http://127.0.0.1:{{ .Values.service.metricsPort }}/metrics

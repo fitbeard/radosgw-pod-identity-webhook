@@ -138,5 +138,10 @@ func validateRoleMapEntry(key string, e RoleMapEntry) error {
 	if e.TokenExpiration != nil && *e.TokenExpiration < config.K8sMinTokenExpiration {
 		return fmt.Errorf("role-map entry %q: tokenExpiration (%d) must be >= %d", key, *e.TokenExpiration, config.K8sMinTokenExpiration)
 	}
+	if e.RoleSessionName != "" {
+		if err := config.ValidateSessionNameTemplate(e.RoleSessionName); err != nil {
+			return fmt.Errorf("role-map entry %q: roleSessionName: %w", key, err)
+		}
+	}
 	return nil
 }
