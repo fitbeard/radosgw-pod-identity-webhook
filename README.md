@@ -31,7 +31,8 @@ Part of the Ceph RadosGW tooling suite alongside:
 Prerequisites: Kubernetes 1.28+ with OIDC discovery reachable by Ceph RGW, and `cert-manager` installed (or provide your own TLS Secret + CA bundle).
 
 ```bash
-helm install radosgw-pod-identity-webhook ./charts/radosgw-pod-identity-webhook \
+helm install radosgw-pod-identity-webhook \
+  oci://ghcr.io/fitbeard/charts/radosgw-pod-identity-webhook \
   --namespace radosgw-pod-identity-webhook --create-namespace \
   --set config.endpointUrl=https://s3.ceph.internal \
   --set config.region=default
