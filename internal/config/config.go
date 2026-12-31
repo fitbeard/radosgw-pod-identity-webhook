@@ -22,8 +22,8 @@ const (
 	DefaultTLSReloadInterval     = 30 * time.Second
 	DefaultShutdownTimeout       = 15 * time.Second
 	DefaultAnnotationPrefix      = "radosgw.ceph.io"
-	DefaultTokenAudience         = "radosgw-sts"
-	DefaultTokenMountPath        = "/var/run/secrets/radosgw.ceph.io/serviceaccount"
+	DefaultTokenAudience         = "radosgw-sts" //nolint:gosec // default OIDC audience name, not a credential
+	DefaultTokenMountPath        = "/var/run/secrets/radosgw.ceph.io/serviceaccount" //nolint:gosec // default mount path, not a credential
 	DefaultTokenFilename         = "token"
 	DefaultTokenExpiration       = int64(86400)
 	DefaultMinTokenExpiration    = K8sMinTokenExpiration
@@ -35,7 +35,7 @@ const (
 	DefaultRoleMapKey            = "mappings.yaml"
 	DefaultLogLevel              = "info"
 	DefaultLogFormat             = "json"
-	DefaultTokenVolumeName       = "radosgw-sts-token"
+	DefaultTokenVolumeName       = "radosgw-sts-token" //nolint:gosec // Kubernetes volume name, not a credential
 	DefaultCABundleVolumeName    = "radosgw-ca-bundle"
 )
 

@@ -36,7 +36,7 @@ func (m *Mutator) Mutate(pod *corev1.Pod, namespace string, id *resolver.Resolve
 
 	saName := pod.Spec.ServiceAccountName
 	if saName == "" {
-		saName = pod.Spec.DeprecatedServiceAccount
+		saName = pod.Spec.DeprecatedServiceAccount //nolint:staticcheck // intentional fallback for legacy Pod specs
 	}
 	if saName == "" {
 		saName = "default"

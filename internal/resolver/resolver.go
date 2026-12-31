@@ -109,7 +109,7 @@ func (r *Resolver) Resolve(ctx context.Context, namespace string, pod *corev1.Po
 
 	saName := pod.Spec.ServiceAccountName
 	if saName == "" {
-		saName = pod.Spec.DeprecatedServiceAccount
+		saName = pod.Spec.DeprecatedServiceAccount //nolint:staticcheck // intentional fallback for legacy Pod specs
 	}
 	if saName == "" {
 		saName = "default"
